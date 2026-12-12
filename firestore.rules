@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Adham Coaching — Firestore security rules
+// Paste into: Firebase Console → Firestore Database → Rules → Publish
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // A coach is any verified Google account whose email has a document
+    // in the "admins" collection (Document ID = the email, lowercase).
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
+    }
+
+    match /admins/{email} {
+      // Each user may only check whether they themselves are an admin.
+      allow get: if signedIn() && request.auth.token.email == email;
+      allow list, write: if false; // managed from the Firebase Console only
+    }
+
+    // Trainee progress: one document per account (anonymous or Google).
+    match /trainees/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'completedDays', 'completedExercises', 'exerciseWeights',
+             'displayName', 'email', 'photoURL', 'isAnonymous', 'updatedAt'
+           ])
+        && request.resource.data.completedDays is map
+        && request.resource.data.completedExercises is map
+        && request.resource.data.exerciseWeights is map;
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // Coach notes: public to read (shown on the training site), coach-only to write.
+    match /program/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /notes/{noteId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+  }
+}
