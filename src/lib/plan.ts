@@ -6,6 +6,7 @@ import {
   WORKOUT_DAYS,
   WorkoutDay,
 } from '../data/workoutPlan';
+import { GYM_IMAGES, GYM_MEDIA, VIDEO_LIBRARY, posterSrc } from '../data/gymMedia';
 
 // Shared by the training site and the admin panel (keep both copies identical).
 // The live plan is the Firestore document program/plan; the plan bundled in
@@ -49,6 +50,7 @@ export const BUILTIN_IMAGES: Record<string, string> = {
   leg_press: MACHINE_CATALOG.leg_press.image,
   preacher: MACHINE_CATALOG.wrist_curl.image,
   tbar: MACHINE_CATALOG.tbar_row.image,
+  ...Object.fromEntries(Object.entries(GYM_IMAGES).map(([k, src]) => [`gym_${k}`, src])),
 };
 
 const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
@@ -74,6 +76,9 @@ function normalizeExercise(raw: unknown, index: number): Exercise | null {
   const custom: NonNullable<Exercise['custom']> = {};
   for (const key of CUSTOM_FIELDS) {
     if (typeof rawCustom[key] === 'string') custom[key] = rawCustom[key] as string;
+  }
+  if (Array.isArray(rawCustom.videos)) {
+    custom.videos = rawCustom.videos.filter((v): v is string => VIDEO_LIBRARY.includes(v));
   }
   return {
     id: e.id,
@@ -128,9 +133,17 @@ export function workoutForDay(days: WorkoutDay[], dayOfMonth: number): WorkoutDa
   return days[(dayOfMonth - 1) % days.length];
 }
 
-/** Machine photo + cues for an exercise, with the coach's edits applied. */
-export function resolveMachine(exercise: Exercise): MachineAsset {
-  return { ...MACHINE_CATALOG[exercise.machineId], ...exercise.custom };
+/** Media + cues for an exercise: gym media first, then the coach's edits. */
+export function resolveMachine(exercise: Exercise): MachineAsset & { videos: string[] } {
+  const base = MACHINE_CATALOG[exercise.machineId];
+  const gym = GYM_MEDIA[exercise.machineId];
+  const picture = gym?.videos?.[0] ?? gym?.photo;
+  return {
+    ...base,
+    image: picture ? posterSrc(picture) : base.image,
+    ...exercise.custom,
+    videos: exercise.custom?.videos ?? gym?.videos ?? [],
+  };
 }
 
 /** The Arms day keeps its Arabic short label on the calendar squares. */

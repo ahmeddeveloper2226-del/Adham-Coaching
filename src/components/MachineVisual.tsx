@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dumbbell } from 'lucide-react';
 import { MachineAsset } from '../data/workoutPlan';
+import { IMAGE_FOCUS } from '../data/gymMedia';
 import { useMachineImage } from '../hooks/useMachineImage';
 
 interface MachineVisualProps {
@@ -16,7 +17,10 @@ export function MachineVisual({
 }: MachineVisualProps) {
   const src = useMachineImage(machine.image);
   const [imgError, setImgError] = useState(false);
+  const [tall, setTall] = useState(false);
   useEffect(() => setImgError(false), [src]);
+  // Phone photos are shown whole in the detail view, cropped on the cards
+  const whole = tall && !compact;
 
   return (
     <div
@@ -28,7 +32,11 @@ export function MachineVisual({
           alt={`${machine.nameAr} - ${machine.nameEn}`}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          onLoad={(e) =>
+            setTall(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.2)
+          }
+          style={{ objectPosition: IMAGE_FOCUS[src] }}
+          className={`h-full w-full ${whole ? 'max-h-[65vh] object-contain' : 'object-cover'} transition-transform duration-300 ease-out group-hover:scale-[1.03]`}
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F172A] to-[#070B14] p-4 text-center">

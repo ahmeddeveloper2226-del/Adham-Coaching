@@ -160,7 +160,7 @@ export default function App() {
 
             {/* Zone 2: Clean Text Tab Links */}
             <nav
-              className="flex items-center gap-4 sm:gap-7"
+              className="flex items-center gap-2.5 sm:gap-7"
               aria-label="التنقل الرئيسي"
             >
               {tabs.map(({ id, label, icon: Icon }) => {

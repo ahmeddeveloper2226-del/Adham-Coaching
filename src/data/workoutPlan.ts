@@ -35,6 +35,8 @@ export interface MachineAsset {
   targetMusclesAr: string;
   setupCueAr: string;
   executionCueAr: string;
+  /** Demonstration videos (names in public/gym), see gymMedia.ts. */
+  videos?: string[];
 }
 
 export interface Exercise {

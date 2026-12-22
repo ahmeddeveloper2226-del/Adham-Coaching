@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 // Relative base: the build works on any GitHub Pages path (user.github.io/<repo>/).
 export default defineConfig({
   base: './',
+  define: { __MEDIA_BASE__: JSON.stringify('./') },
   plugins: [react(), tailwindcss()],
   build: {
     chunkSizeWarningLimit: 800,

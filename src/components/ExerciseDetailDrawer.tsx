@@ -5,6 +5,8 @@ import { Exercise, WorkoutDay } from '../data/workoutPlan';
 import { resolveMachine } from '../lib/plan';
 import { WeightLog } from '../hooks/useWorkoutProgress';
 import { MachineVisual } from './MachineVisual';
+import { ExerciseVideos } from './ExerciseVideos';
+import { posterSrc } from '../data/gymMedia';
 
 interface ExerciseDetailDrawerProps {
   exercise: Exercise | null;
@@ -117,15 +119,30 @@ export function ExerciseDetailDrawer({
 
             {/* Body */}
             <div className="overflow-y-auto px-6 py-5">
-              {/* Realistic Dark-Studio Machine Picture */}
+              {machine.videos.length > 0 && (
+                <motion.div
+                  key={exercise.id}
+                  initial={{ opacity: 0, scale: 1.04 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <ExerciseVideos videos={machine.videos} title={exercise.nameAr} />
+                </motion.div>
+              )}
+
+              {/* Machine picture (skipped when it is only the video's own poster) */}
+              {!machine.videos.some((v) => posterSrc(v) === machine.image) && (
               <motion.div
                 initial={{ opacity: 0, scale: 1.04 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-800"
+                className={`min-h-[200px] w-full overflow-hidden rounded-xl border border-slate-800 ${
+                  machine.videos.length > 0 ? 'mt-4' : ''
+                }`}
               >
                 <MachineVisual machine={machine} className="h-full w-full" />
               </motion.div>
+              )}
 
               {coachNote?.trim() && (
                 <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-sky-500/25 bg-sky-950/25 px-4 py-3 text-sm leading-relaxed text-slate-200">

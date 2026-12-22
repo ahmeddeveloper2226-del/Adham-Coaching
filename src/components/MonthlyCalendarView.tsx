@@ -9,6 +9,7 @@ import {
   Circle,
   Dumbbell,
   Maximize2,
+  Play,
   MessageSquareText,
 } from 'lucide-react';
 import { CoachNotes } from '../hooks/useCoachNotes';
@@ -428,7 +429,11 @@ export function MonthlyCalendarView({
                         compact
                       />
                       <span className="absolute top-2.5 left-2.5 flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/80 bg-[#070B14]/85 text-slate-200 transition-colors group-hover:border-sky-400/60 group-hover:text-sky-300">
-                        <Maximize2 className="h-3.5 w-3.5" />
+                        {machine.videos.length > 0 ? (
+                          <Play className="h-3.5 w-3.5" />
+                        ) : (
+                          <Maximize2 className="h-3.5 w-3.5" />
+                        )}
                       </span>
                     </button>
 
