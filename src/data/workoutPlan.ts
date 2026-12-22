@@ -46,6 +46,8 @@ export interface Exercise {
   workingSets: number;
   intensityNoteAr: string;
   machineId: MachineVariant;
+  /** Coach's edits to the machine photo and cues, for this exercise only. */
+  custom?: Partial<Omit<MachineAsset, 'id'>>;
 }
 
 export interface WorkoutDay {

@@ -1,11 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CalendarDays, Dumbbell, NotebookPen, Table2 } from 'lucide-react';
-import {
-  Exercise,
-  WorkoutDay,
-  getWorkoutForDayOfMonth,
-} from './data/workoutPlan';
+import { workoutForDay } from './lib/plan';
+import { usePlan } from './hooks/usePlan';
 import {
   findNextTrainingTarget,
   formatTrainingDayKey,
@@ -33,10 +30,17 @@ export default function App() {
     Number(window.localStorage.getItem(SEEN_NOTES_KEY) ?? 0),
   );
 
-  const [inspected, setInspected] = useState<{
-    exercise: Exercise;
-    day: WorkoutDay;
-  } | null>(null);
+  const { days, texts } = usePlan();
+
+  // Kept as an id, so an open exercise follows the coach's live edits
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const inspected = useMemo(() => {
+    for (const day of days) {
+      const exercise = day.exercises.find((e) => e.id === inspectedId);
+      if (exercise && !day.isRestDay) return { exercise, day };
+    }
+    return null;
+  }, [days, inspectedId]);
 
   const {
     state: progress,
@@ -54,8 +58,8 @@ export default function App() {
   );
 
   const activeTargetWorkout = useMemo(
-    () => getWorkoutForDayOfMonth(activeTarget.day),
-    [activeTarget.day],
+    () => workoutForDay(days, activeTarget.day),
+    [days, activeTarget.day],
   );
 
   const newestNoteTime = coachNotes.general.reduce(
@@ -98,11 +102,11 @@ export default function App() {
   const handleToggleExerciseComplete = (
     dateKey: string,
     exerciseId: string,
-    total: number,
+    dayExerciseIds: string[],
   ) => {
     const list = progress.completedExercises[dateKey] ?? [];
     if (!list.includes(exerciseId)) celebrateRep();
-    toggleExerciseComplete(dateKey, exerciseId, total);
+    toggleExerciseComplete(dateKey, exerciseId, dayExerciseIds);
   };
 
   const tabs: Array<{ id: ActiveTab; label: string; icon: typeof Table2 }> = [
@@ -113,7 +117,7 @@ export default function App() {
 
   const heroTitle =
     activeTab === 'table'
-      ? 'دورة التدريب الأسبوعية الكاملة'
+      ? texts.heroTitle
       : activeTab === 'calendar'
         ? `${getTrainingMonthName(trainingMonth)} — متابعة الأيام`
         : 'ملاحظات الكوتش أدهم';
@@ -151,7 +155,7 @@ export default function App() {
               }}
               className="text-base font-extrabold tracking-tight text-slate-50 whitespace-nowrap shrink-0 sm:text-lg"
             >
-              برنامج أحمد التدريبي
+              {texts.brand}
             </a>
 
             {/* Zone 2: Clean Text Tab Links */}
@@ -249,10 +253,12 @@ export default function App() {
             <div className="flex flex-col items-start gap-2.5 sm:items-end">
               <AccountButton account={account} />
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                <span>النظام: 7 أيام متكررة</span>
-                <span aria-hidden="true">·</span>
-                <span>6 أيام تدريب / يومان استشفاء</span>
-                <span aria-hidden="true">·</span>
+                {[texts.system, texts.split].filter(Boolean).map((text) => (
+                  <Fragment key={text}>
+                    <span>{text}</span>
+                    <span aria-hidden="true">·</span>
+                  </Fragment>
+                ))}
                 <span className="font-en font-semibold text-slate-200">
                   Coach: Adham
                 </span>
@@ -272,9 +278,7 @@ export default function App() {
                 <WeeklyTableView
                   exerciseWeights={progress.exerciseWeights}
                   coachNotes={coachNotes}
-                  onSelectExercise={(exercise, day) =>
-                    setInspected({ exercise, day })
-                  }
+                  onSelectExercise={(exercise) => setInspectedId(exercise.id)}
                 />
               ) : activeTab === 'calendar' ? (
                 <MonthlyCalendarView
@@ -288,9 +292,7 @@ export default function App() {
                   onSelectDay={setSelectedDayNumber}
                   onToggleDayComplete={handleToggleDayComplete}
                   onToggleExerciseComplete={handleToggleExerciseComplete}
-                  onOpenExerciseDetail={(exercise, day) =>
-                    setInspected({ exercise, day })
-                  }
+                  onOpenExerciseDetail={(exercise) => setInspectedId(exercise.id)}
                 />
               ) : (
                 <CoachNotesView
@@ -312,7 +314,7 @@ export default function App() {
           <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-2 px-4 py-5 text-sm sm:flex-row sm:px-6">
             <div className="flex flex-col items-center gap-1 sm:items-start">
               <p className="text-xs text-slate-400">
-                برنامج تدريب مخصص للاعب أحمد — محفوظ تلقائياً على جهازك
+                {texts.footer}
               </p>
               <SyncStatusText account={account} />
             </div>
@@ -334,7 +336,7 @@ export default function App() {
           inspected ? progress.exerciseWeights[inspected.exercise.id] : undefined
         }
         onSaveWeight={saveExerciseWeight}
-        onClose={() => setInspected(null)}
+        onClose={() => setInspectedId(null)}
       />
     </div>
   );

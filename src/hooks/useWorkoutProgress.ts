@@ -317,7 +317,7 @@ export function useWorkoutProgress() {
   }, []);
 
   const toggleExerciseComplete = useCallback(
-    (dateKey: string, exerciseId: string, totalExercisesInDay: number) => {
+    (dateKey: string, exerciseId: string, dayExerciseIds: string[]) => {
       setState((prev) => {
         const currentList = prev.completedExercises[dateKey] ?? [];
         const exists = currentList.includes(exerciseId);
@@ -325,8 +325,10 @@ export function useWorkoutProgress() {
           ? currentList.filter((id) => id !== exerciseId)
           : [...currentList, exerciseId];
 
+        // Ids of exercises the coach has since removed must not count
         const allDone =
-          totalExercisesInDay > 0 && nextList.length >= totalExercisesInDay;
+          dayExerciseIds.length > 0 &&
+          dayExerciseIds.every((id) => nextList.includes(id));
 
         return {
           ...prev,

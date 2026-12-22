@@ -14,10 +14,10 @@ import {
 import { CoachNotes } from '../hooks/useCoachNotes';
 import {
   Exercise,
-  MACHINE_CATALOG,
   WorkoutDay,
-  getWorkoutForDayOfMonth,
 } from '../data/workoutPlan';
+import { resolveMachine, shortDayLabel, workoutForDay } from '../lib/plan';
+import { usePlan } from '../hooks/usePlan';
 import {
   ProgressState,
   TRAINING_DAYS_PER_MONTH,
@@ -39,7 +39,7 @@ interface MonthlyCalendarViewProps {
   onToggleExerciseComplete: (
     dateKey: string,
     exerciseId: string,
-    totalExercises: number,
+    dayExerciseIds: string[],
   ) => void;
   onOpenExerciseDetail: (exercise: Exercise, day: WorkoutDay) => void;
 }
@@ -57,6 +57,7 @@ export function MonthlyCalendarView({
   onToggleExerciseComplete,
   onOpenExerciseDetail,
 }: MonthlyCalendarViewProps) {
+  const { days } = usePlan();
   const sessionSectionRef = useRef<HTMLDivElement | null>(null);
 
   const daysArray = useMemo(
@@ -69,7 +70,7 @@ export function MonthlyCalendarView({
     TRAINING_DAYS_PER_MONTH,
   );
   const selectedDateKey = formatTrainingDayKey(trainingMonth, safeSelectedDay);
-  const selectedWorkout = getWorkoutForDayOfMonth(safeSelectedDay);
+  const selectedWorkout = workoutForDay(days, safeSelectedDay);
   const isSelectedDayDone = Boolean(progress.completedDays[selectedDateKey]);
   const completedIdsForDay =
     progress.completedExercises[selectedDateKey] ?? [];
@@ -169,7 +170,7 @@ export function MonthlyCalendarView({
 
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 xl:grid-cols-5">
             {daysArray.map((dayNum, squareIndex) => {
-              const workout = getWorkoutForDayOfMonth(dayNum);
+              const workout = workoutForDay(days, dayNum);
               const dateKey = formatTrainingDayKey(trainingMonth, dayNum);
               const isCompleted = Boolean(progress.completedDays[dateKey]);
               const isSelected = dayNum === safeSelectedDay;
@@ -177,8 +178,7 @@ export function MonthlyCalendarView({
                 trainingMonth === activeTarget.month &&
                 dayNum === activeTarget.day;
 
-              const shortLabel =
-                workout.dayNumber === 4 ? 'دراع' : workout.titleEn;
+              const shortLabel = shortDayLabel(workout);
 
               return (
                 <motion.button
@@ -256,9 +256,9 @@ export function MonthlyCalendarView({
                           : isSelected
                             ? 'text-slate-100'
                             : 'text-slate-300'
-                      } ${workout.dayNumber !== 4 ? 'font-en' : ''}`}
+                      } ${shortLabel.english ? 'font-en' : ''}`}
                     >
-                      {shortLabel}
+                      {shortLabel.text}
                     </span>
                   </div>
                 </motion.button>
@@ -393,7 +393,7 @@ export function MonthlyCalendarView({
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               {selectedWorkout.exercises.map((exercise, idx) => {
-                const machine = MACHINE_CATALOG[exercise.machineId];
+                const machine = resolveMachine(exercise);
                 const isDone = completedIdsForDay.includes(exercise.id);
                 const savedWeight = progress.exerciseWeights[exercise.id];
 
@@ -487,7 +487,7 @@ export function MonthlyCalendarView({
                             onToggleExerciseComplete(
                               selectedDateKey,
                               exercise.id,
-                              selectedWorkout.exercises.length,
+                              selectedWorkout.exercises.map((e) => e.id),
                             )
                           }
                           className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Dumbbell, MessageSquareText, Save, X } from 'lucide-react';
-import { Exercise, MACHINE_CATALOG, WorkoutDay } from '../data/workoutPlan';
+import { Exercise, WorkoutDay } from '../data/workoutPlan';
+import { resolveMachine } from '../lib/plan';
 import { WeightLog } from '../hooks/useWorkoutProgress';
 import { MachineVisual } from './MachineVisual';
 
@@ -31,7 +32,9 @@ export function ExerciseDetailDrawer({
     setWeight(savedLog?.weight ?? '');
     setReps(savedLog?.reps ?? '');
     setJustSaved(false);
-  }, [exercise, savedLog]);
+    // Only when another exercise opens or the log changes: a live plan edit
+    // must not wipe what Ahmed is typing.
+  }, [exercise?.id, savedLog]);
 
   useEffect(() => {
     if (!exercise) return;
@@ -42,7 +45,7 @@ export function ExerciseDetailDrawer({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [exercise, onClose]);
 
-  const machine = exercise ? MACHINE_CATALOG[exercise.machineId] : null;
+  const machine = exercise ? resolveMachine(exercise) : null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,6 +161,7 @@ export function ExerciseDetailDrawer({
 
               {/* Machine Target & Coaching Cues */}
               <div className="mt-5 space-y-3 border-t border-slate-800/80 pt-4 text-sm">
+                {machine.targetMusclesAr && (
                 <div className="flex items-start gap-2.5">
                   <Dumbbell
                     className="mt-0.5 h-4 w-4 shrink-0 text-sky-400"
@@ -172,14 +176,18 @@ export function ExerciseDetailDrawer({
                     </span>
                   </div>
                 </div>
+                )}
+                {machine.setupCueAr && (
                 <div>
                   <p className="text-xs font-semibold text-sky-400">
-                    ضبط الجهاز ({machine.stationTypeAr})
+                    ضبط الجهاز{machine.stationTypeAr && ` (${machine.stationTypeAr})`}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-slate-300">
                     {machine.setupCueAr}
                   </p>
                 </div>
+                )}
+                {machine.executionCueAr && (
                 <div>
                   <p className="text-xs font-semibold text-sky-400">
                     طريقة الأداء الصحيحة
@@ -188,6 +196,7 @@ export function ExerciseDetailDrawer({
                     {machine.executionCueAr}
                   </p>
                 </div>
+                )}
               </div>
 
               {/* Personal Weight & Reps Log */}

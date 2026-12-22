@@ -2,7 +2,8 @@ import { motion } from 'motion/react';
 import { CalendarDays, ChevronLeft, MessageSquareText, NotebookPen, Pin } from 'lucide-react';
 import { CoachNotes } from '../hooks/useCoachNotes';
 import { getTrainingMonthName } from '../hooks/useWorkoutProgress';
-import { getWorkoutForDayOfMonth } from '../data/workoutPlan';
+import { usePlan } from '../hooks/usePlan';
+import { workoutForDay } from '../lib/plan';
 
 interface CoachNotesViewProps {
   notes: CoachNotes;
@@ -16,6 +17,7 @@ function parseKey(key: string): { month: number; day: number } | null {
 }
 
 export function CoachNotesView({ notes, todayKey, onOpenDay }: CoachNotesViewProps) {
+  const { days } = usePlan();
   const dayEntries = Object.entries(notes.dateNotes)
     .filter(([, text]) => text.trim())
     .map(([key, text]) => ({ key, text, pos: parseKey(key) }))
@@ -99,7 +101,7 @@ export function CoachNotesView({ notes, todayKey, onOpenDay }: CoachNotesViewPro
           ) : (
             <ul className="divide-y divide-slate-800/70">
               {dayEntries.map(({ key, text, pos }) => {
-                const workout = getWorkoutForDayOfMonth(pos.day);
+                const workout = workoutForDay(days, pos.day);
                 const isToday = key === todayKey;
                 return (
                   <li key={key}>

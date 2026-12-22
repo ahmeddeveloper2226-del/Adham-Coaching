@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dumbbell } from 'lucide-react';
 import { MachineAsset } from '../data/workoutPlan';
+import { useMachineImage } from '../hooks/useMachineImage';
 
 interface MachineVisualProps {
   machine: MachineAsset;
@@ -13,15 +14,17 @@ export function MachineVisual({
   className = '',
   compact = false,
 }: MachineVisualProps) {
+  const src = useMachineImage(machine.image);
   const [imgError, setImgError] = useState(false);
+  useEffect(() => setImgError(false), [src]);
 
   return (
     <div
       className={`relative overflow-hidden rounded-xl border border-slate-800/90 bg-[#0A101D] ${className}`}
     >
-      {!imgError ? (
+      {src === null ? null : src && !imgError ? (
         <img
-          src={machine.image}
+          src={src}
           alt={`${machine.nameAr} - ${machine.nameEn}`}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}

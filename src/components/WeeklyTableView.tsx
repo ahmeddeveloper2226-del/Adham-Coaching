@@ -3,10 +3,10 @@ import { motion } from 'motion/react';
 import { BedDouble, ChevronLeft, Eye, MessageSquareText } from 'lucide-react';
 import {
   Exercise,
-  MACHINE_CATALOG,
-  WORKOUT_DAYS,
   WorkoutDay,
 } from '../data/workoutPlan';
+import { resolveMachine } from '../lib/plan';
+import { usePlan } from '../hooks/usePlan';
 import { WeightLog } from '../hooks/useWorkoutProgress';
 import { CoachNotes } from '../hooks/useCoachNotes';
 
@@ -21,12 +21,17 @@ export function WeeklyTableView({
   coachNotes,
   onSelectExercise,
 }: WeeklyTableViewProps) {
-  const [selectedDayFilter, setSelectedDayFilter] = useState<number | 'all'>('all');
+  const { days, texts } = usePlan();
+  const [dayFilter, setSelectedDayFilter] = useState<number | 'all'>('all');
+  // The coach may have removed the filtered day
+  const selectedDayFilter = days.some((d) => d.dayNumber === dayFilter)
+    ? dayFilter
+    : 'all';
 
   const visibleDays =
     selectedDayFilter === 'all'
-      ? WORKOUT_DAYS
-      : WORKOUT_DAYS.filter((d) => d.dayNumber === selectedDayFilter);
+      ? days
+      : days.filter((d) => d.dayNumber === selectedDayFilter);
 
   return (
     <section className="space-y-6" aria-label="جدول التمرين الأسبوعي">
@@ -34,10 +39,10 @@ export function WeeklyTableView({
       <div className="flex flex-col gap-3 rounded-xl border border-slate-800/90 bg-[#0B1221]/92 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold text-slate-50 sm:text-2xl">
-            جدول التمرين الأسبوعي
+            {texts.tableTitle}
           </h1>
           <p className="mt-0.5 text-sm text-slate-400">
-            اضغط على أي تمرين لعرض صورة الجهاز المستخدم وتفاصيل الأداء وتسجيل الوزن
+            {texts.tableSubtitle}
           </p>
         </div>
 
@@ -65,7 +70,7 @@ export function WeeklyTableView({
             )}
             <span className="relative">كل الأسبوع</span>
           </button>
-          {WORKOUT_DAYS.map((day) => (
+          {days.map((day) => (
             <button
               key={day.dayNumber}
               type="button"
@@ -83,7 +88,7 @@ export function WeeklyTableView({
                   className="absolute inset-0 rounded-md bg-sky-600"
                 />
               )}
-              <span className="font-en relative">{day.titleEn}</span>
+              <span className="font-en relative">{day.titleEn || day.titleAr}</span>
             </button>
           ))}
         </div>
@@ -109,7 +114,9 @@ export function WeeklyTableView({
               ease: [0.16, 1, 0.3, 1],
             }}
             className={`card-glow overflow-hidden rounded-xl border border-slate-800/90 bg-[#0B1221]/92 ${
-              day.dayNumber === 7 && selectedDayFilter === 'all'
+              selectedDayFilter === 'all' &&
+              days.length % 2 === 1 &&
+              index === days.length - 1
                 ? 'lg:col-span-2'
                 : ''
             }`}
@@ -173,7 +180,7 @@ export function WeeklyTableView({
                   <tbody className="divide-y divide-slate-800/70">
                     {day.exercises.map((ex, rowIndex) => {
                       const saved = exerciseWeights[ex.id];
-                      const machine = MACHINE_CATALOG[ex.machineId];
+                      const machine = resolveMachine(ex);
                       return (
                         <motion.tr
                           key={ex.id}
